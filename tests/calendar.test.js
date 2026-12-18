@@ -5,9 +5,10 @@ import test from "node:test";
 import { buildOutputs } from "../js/calendar.js";
 import { buildOccurrences, findDiagnostics } from "../js/diagnostics.js";
 import { bookmarkletCode } from "../js/bookmarklet.js";
-import { KNOWN_WEEK_ONE_DATES } from "../js/constants.js";
+import { KNOWN_TEACHING_BREAKS, KNOWN_WEEK_ONE_DATES } from "../js/constants.js";
 import {
   adoptPayload,
+  changeTeachingBreaks,
   changeWeekOne,
   defaultPreferences,
   getEffectiveEvents,
@@ -16,7 +17,7 @@ import {
   reconcilePreferences,
   validatePreferences,
 } from "../js/preferences.js";
-import { parseWeekRanges, validatePayload } from "../js/timetable.js";
+import { dateForWeek, normalizeTeachingBreaks, parseWeekRanges, validatePayload } from "../js/timetable.js";
 import { offsetMinutes } from "../js/timezone.js";
 
 const source = JSON.parse(await readFile(new URL("../timetable.sample.json", import.meta.url), "utf8"));
@@ -251,8 +252,9 @@ test("moving Week One shifts the semester bounds instead of dropping sessions", 
 });
 
 test("data without a known Week One loads and asks for it in Schedule settings", () => {
-  const payload = validatePayload({ ...structuredClone(source), semester: 2, weekOneMonday: "" });
+  const payload = validatePayload({ ...structuredClone(source), academicYear: "2030/31", semester: 2, weekOneMonday: "" });
   assert.equal(payload.weekOneMonday, "");
+  assert.deepEqual(payload.teachingBreaks, []);
   const preferences = defaultPreferences(payload);
   assert.equal(preferences.semesterStart, "");
   assert.throws(() => validatePreferences(preferences), /Set Week One Monday in Schedule settings/);
@@ -265,7 +267,7 @@ test("data without a known Week One loads and asks for it in Schedule settings",
 test("known Week One dates are inferred and embedded in the bookmarklet", () => {
   const payload = validatePayload({ ...structuredClone(source), academicYear: "2027/28", weekOneMonday: "" });
   assert.equal(payload.weekOneMonday, "2027-09-27");
-  assert.ok(bookmarkletCode.endsWith(`)(${JSON.stringify(KNOWN_WEEK_ONE_DATES)})`));
+  assert.ok(bookmarkletCode.endsWith(`)(${JSON.stringify(KNOWN_WEEK_ONE_DATES)}, ${JSON.stringify(KNOWN_TEACHING_BREAKS)})`));
   assert.doesNotThrow(() => new Function(bookmarkletCode.replace(/^javascript:/, "")));
 });
 
@@ -361,4 +363,58 @@ test("exports use the canonical timezone name and the tool's own UID domain", ()
   assert.match(ical, /DTSTART;TZID=Europe\/London:/);
   assert.match(ical, /UID:[0-9a-f]{8}@timetables\.xjtlu\.uk\r\n/);
   assert.doesNotMatch(ical, /@timetables\.liverpool\.ac\.uk/);
+});
+
+function semesterTwoPayload(overrides = {}) {
+  const payload = structuredClone(source);
+  Object.assign(payload, { semester: 2, weekOneMonday: "", calendarName: "Semester 2" }, overrides);
+  payload.events = [
+    { ...payload.events[0], day: "MON", activity: "DEMO101/LEC/A/01", teachingWeeks: "S2 01-S2 07, S2 08-S2 12" },
+    { ...payload.events[1], day: "TUE", activity: "DEMO101/LEC/B/01", teachingWeeks: "S2 07, S2 08-S2 11" },
+  ];
+  return payload;
+}
+
+test("Semester 2 week numbers skip the Easter break", () => {
+  const payload = validatePayload(semesterTwoPayload());
+  assert.equal(payload.weekOneMonday, "2027-02-01");
+  assert.deepEqual(payload.teachingBreaks, [{ afterWeek: 7, weeks: 3 }]);
+  const day = (week, code = "MON") => dateForWeek(payload.weekOneMonday, week, code, payload.teachingBreaks).toISOString().slice(0, 10);
+  assert.equal(day(7), "2027-03-15");
+  assert.equal(day(8), "2027-04-12");
+  assert.equal(day(12), "2027-05-10");
+
+  const preferences = defaultPreferences(payload);
+  assert.equal(preferences.semesterStart, "2027-02-01");
+  assert.equal(preferences.semesterEnd, "2027-05-10");
+  const ical = unfold(buildOutputs(payload, preferences, getEffectiveEvents(payload, preferences))[0].ical);
+  const starts = [...ical.matchAll(/DTSTART;TZID=Europe\/London:(\d{8})T/g)].map((match) => match[1]);
+  assert.deepEqual(starts, ["20270201", "20270412", "20270316", "20270413"]);
+  assert.deepEqual([...ical.matchAll(/RRULE:FREQ=WEEKLY;COUNT=(\d+)/g)].map((match) => match[1]), ["7", "5", "4"]);
+  assert.equal(sessionCount(payload, preferences), 17);
+});
+
+test("teaching breaks in the JSON replace the known ones and are validated", () => {
+  const none = validatePayload(semesterTwoPayload({ teachingBreaks: [] }));
+  assert.deepEqual(none.teachingBreaks, []);
+  const unsorted = validatePayload(semesterTwoPayload({ teachingBreaks: [{ afterWeek: 9, weeks: 1 }, { afterWeek: 3, weeks: 2 }] }));
+  assert.deepEqual(unsorted.teachingBreaks, [{ afterWeek: 3, weeks: 2 }, { afterWeek: 9, weeks: 1 }]);
+  assert.equal(dateForWeek("2027-02-01", 10, "MON", unsorted.teachingBreaks).toISOString().slice(0, 10), "2027-04-26");
+  for (const teachingBreaks of [{ afterWeek: 7, weeks: 3 }, [{ afterWeek: 7 }], [{ afterWeek: "7", weeks: 3 }], [{ afterWeek: 7, weeks: 0 }], [{ afterWeek: 7, weeks: 1 }, { afterWeek: 7, weeks: 2 }]]) {
+    assert.throws(() => validatePayload(semesterTwoPayload({ teachingBreaks })), /teachingBreaks/);
+  }
+  assert.throws(() => normalizeTeachingBreaks([{ afterWeek: 1.5, weeks: 1 }]), /whole-number/);
+});
+
+test("changing the break moves default semester bounds but keeps chosen ones", () => {
+  const payload = validatePayload(semesterTwoPayload({ academicYear: "2030/31", weekOneMonday: "2031-02-03" }));
+  const preferences = defaultPreferences(payload);
+  assert.equal(preferences.semesterEnd, "2031-04-21");
+  const withBreak = changeTeachingBreaks(preferences, payload, [{ afterWeek: 7, weeks: 3 }]);
+  assert.equal(withBreak.semesterStart, "2031-02-03");
+  assert.equal(withBreak.semesterEnd, "2031-05-12");
+  assert.equal(sessionCount(payload, withBreak), 17);
+  const chosen = changeTeachingBreaks({ ...preferences, semesterEnd: "2031-03-31" }, payload, [{ afterWeek: 7, weeks: 3 }]);
+  assert.equal(chosen.semesterEnd, "2031-03-31");
+  assert.deepEqual(preferences.teachingBreaks, []);
 });

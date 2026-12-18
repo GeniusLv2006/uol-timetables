@@ -5,6 +5,7 @@ import { buildOccurrences, findDiagnostics } from "./diagnostics.js";
 import { elements } from "./dom.js";
 import {
   adoptPayload,
+  changeTeachingBreaks,
   changeWeekOne,
   defaultPreferences,
   getEffectiveEvents,
@@ -13,7 +14,7 @@ import {
 } from "./preferences.js";
 import { loadProfiles, saveProfiles } from "./profiles.js";
 import { installPrivacyControls } from "./privacy.js";
-import { validatePayload } from "./timetable.js";
+import { normalizeTeachingBreaks, validatePayload } from "./timetable.js";
 import { renderProfiles, renderSummary, renderSummaryUnavailable, syncControls } from "./ui.js";
 
 const state = {
@@ -330,6 +331,31 @@ elements.weekOne.addEventListener("change", () => {
   syncControls(elements, state.payload, state.preferences, loadProfiles(), refreshOutput);
   refreshOutput();
 });
+// The fields edit the first break; any further breaks from the JSON are kept.
+function changeBreakFields() {
+  if (!state.preferences) return;
+  const afterWeek = elements.breakAfterWeek.value.trim();
+  const length = elements.breakLength.value.trim();
+  const rest = state.preferences.teachingBreaks.slice(1);
+  let breaks;
+  if (!afterWeek && !length) {
+    breaks = rest;
+  } else if (!afterWeek || !length) {
+    return;
+  } else {
+    try {
+      breaks = normalizeTeachingBreaks([{ afterWeek: Number(afterWeek), weeks: Number(length) }, ...rest], "the break settings");
+    } catch {
+      showToast("Break After Week and Break Length must be whole numbers from 1 to 52.");
+      return;
+    }
+  }
+  state.preferences = changeTeachingBreaks(state.preferences, state.payload, breaks);
+  syncControls(elements, state.payload, state.preferences, loadProfiles(), refreshOutput);
+  refreshOutput();
+}
+elements.breakAfterWeek.addEventListener("change", changeBreakFields);
+elements.breakLength.addEventListener("change", changeBreakFields);
 bindPreference(elements.timezone, "timezone");
 bindPreference(elements.semesterStart, "semesterStart", "change");
 bindPreference(elements.semesterEnd, "semesterEnd", "change");

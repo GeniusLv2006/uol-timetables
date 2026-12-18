@@ -65,7 +65,7 @@ function calendarHeader(name, preferences, yearRange) {
 }
 
 function addEventComponent(lines, payload, preferences, event, startWeek, endWeek, dtstamp) {
-  const date = dateForWeek(preferences.weekOneMonday, startWeek, event.day);
+  const date = dateForWeek(preferences.weekOneMonday, startWeek, event.day, preferences.teachingBreaks);
   const count = endWeek - startWeek + 1;
   const timezone = canonicalTimezone(preferences.timezone);
   const uidInput = [event.activity, event.day, event.start, startWeek, endWeek, preferences.weekOneMonday].join("|");
@@ -97,13 +97,13 @@ function createCalendar(payload, preferences, entries, name) {
   const generated = payload.generatedAt ? new Date(payload.generatedAt) : new Date();
   const validGenerated = Number.isNaN(generated.valueOf()) ? new Date() : generated;
   const dtstamp = validGenerated.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
-  const years = entries.flatMap(({ event, weeks }) => weeks.map((week) => dateForWeek(preferences.weekOneMonday, week, event.day).getUTCFullYear()));
+  const years = entries.flatMap(({ event, weeks }) => weeks.map((week) => dateForWeek(preferences.weekOneMonday, week, event.day, preferences.teachingBreaks).getUTCFullYear()));
   const lines = calendarHeader(name, preferences, { first: Math.min(...years), last: Math.max(...years) });
   for (const { event, weeks } of entries) {
     if (preferences.recurrenceMode === "individual") {
       for (const week of weeks) addEventComponent(lines, payload, preferences, event, week, week, dtstamp);
     } else {
-      for (const range of contiguousRanges(weeks)) addEventComponent(lines, payload, preferences, event, range.start, range.end, dtstamp);
+      for (const range of contiguousRanges(weeks, preferences.teachingBreaks)) addEventComponent(lines, payload, preferences, event, range.start, range.end, dtstamp);
     }
   }
   lines.push("END:VCALENDAR");

@@ -94,10 +94,20 @@ def stable_hash(value: str) -> str:
     return f"{result:08x}"
 
 
-def contiguous_ranges(weeks: list[int]) -> list[tuple[int, int]]:
+def break_weeks_before(week: int, breaks: list[tuple[int, int]]) -> int:
+    """Calendar weeks skipped before a teaching week; mirrors breakWeeksBefore in js/timetable.js."""
+    return sum(length for after_week, length in breaks if week > after_week)
+
+
+def contiguous_ranges(weeks: list[int], breaks: list[tuple[int, int]]) -> list[tuple[int, int]]:
     ranges: list[tuple[int, int]] = []
     for week in weeks:
-        if ranges and week == ranges[-1][1] + 1:
+        previous = ranges[-1][1] if ranges else None
+        if (
+            previous is not None
+            and week == previous + 1
+            and break_weeks_before(week, breaks) == break_weeks_before(previous, breaks)
+        ):
             ranges[-1] = (ranges[-1][0], week)
         else:
             ranges.append((week, week))
@@ -142,13 +152,35 @@ def source_weeks(event: dict[str, Any]) -> list[int]:
     return sorted(weeks)
 
 
-def event_date(week_one_monday: date, week: int, day_code: str) -> date:
-    return week_one_monday + timedelta(weeks=week - 1, days=DAY_OFFSETS[day_code])
+def event_date(week_one_monday: date, week: int, day_code: str, breaks: list[tuple[int, int]]) -> date:
+    return week_one_monday + timedelta(weeks=week - 1 + break_weeks_before(week, breaks), days=DAY_OFFSETS[day_code])
+
+
+def parse_teaching_breaks(value: Any) -> list[tuple[int, int]]:
+    """Mirror normalizeTeachingBreaks in js/timetable.js: (afterWeek, weeks) pairs, sorted."""
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise ValueError("teachingBreaks must be a list.")
+
+    def whole(number: Any) -> bool:
+        return isinstance(number, int) and not isinstance(number, bool) and 1 <= number <= 52
+
+    breaks = []
+    for gap in value:
+        if not isinstance(gap, dict) or not whole(gap.get("afterWeek")) or not whole(gap.get("weeks")):
+            raise ValueError("Each entry in teachingBreaks needs whole-number afterWeek and weeks between 1 and 52.")
+        breaks.append((gap["afterWeek"], gap["weeks"]))
+    breaks.sort()
+    if len({after_week for after_week, _ in breaks}) != len(breaks):
+        raise ValueError("teachingBreaks lists the same afterWeek more than once.")
+    return breaks
 
 
 def event_components(
     event: dict[str, Any],
     week_one_monday: date,
+    breaks: list[tuple[int, int]],
     timezone_name: str,
     dtstamp: str,
 ) -> Iterable[list[str]]:
@@ -165,8 +197,8 @@ def event_components(
         )
         if event.get(field)
     )
-    for range_start, range_end in contiguous_ranges(source_weeks(event)):
-        event_day = event_date(week_one_monday, range_start, day_code)
+    for range_start, range_end in contiguous_ranges(source_weeks(event), breaks):
+        event_day = event_date(week_one_monday, range_start, day_code, breaks)
         count = range_end - range_start + 1
         uid_source = "|".join(
             [
@@ -259,6 +291,13 @@ def convert(payload: dict[str, Any]) -> str:
             pass
     if week_one_monday is None or week_one_monday.weekday() != 0:
         raise ValueError("weekOneMonday must be a valid Monday date (YYYY-MM-DD).")
+    if "teachingBreaks" not in payload and payload.get("semester") == 2:
+        # Semester 2 week numbers skip the Easter break, so dates after it need the break.
+        raise ValueError(
+            "teachingBreaks is missing; Semester 2 week numbers skip the Easter break. "
+            'Add it to the JSON, for example "teachingBreaks": [{"afterWeek": 7, "weeks": 3}], or [] if there is none.'
+        )
+    breaks = parse_teaching_breaks(payload.get("teachingBreaks"))
     generated_at = payload.get("generatedAt")
     if generated_at:
         parsed = datetime.fromisoformat(generated_at.replace("Z", "+00:00"))
@@ -267,7 +306,7 @@ def convert(payload: dict[str, Any]) -> str:
         dtstamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
     years = [
-        event_date(week_one_monday, week, event["day"]).year
+        event_date(week_one_monday, week, event["day"], breaks).year
         for event in payload["events"]
         for week in source_weeks(event)
     ]
@@ -288,7 +327,7 @@ def convert(payload: dict[str, Any]) -> str:
     lines += london_timezone(min(years), max(years))
 
     for event in payload["events"]:
-        for component in event_components(event, week_one_monday, timezone_name, dtstamp):
+        for component in event_components(event, week_one_monday, breaks, timezone_name, dtstamp):
             lines.extend(component)
 
     lines.append("END:VCALENDAR")

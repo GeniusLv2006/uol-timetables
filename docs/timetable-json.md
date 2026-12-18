@@ -10,6 +10,7 @@ The bookmarklet produces this JSON, and both the website and `convert_to_ical.py
 | `academicYear` | No | For example `2026/27`. Used with `semester` to look up a known Week One. |
 | `semester` | No | `1` or `2`. |
 | `weekOneMonday` | Sometimes | The first teaching Monday as `YYYY-MM-DD`. The website fills it in for semesters listed in `KNOWN_WEEK_ONE_DATES` (`js/constants.js`), and otherwise asks for it in the Schedule settings. The Python converter always needs it. |
+| `teachingBreaks` | Sometimes | Breaks that week numbers skip, as a list of `{ "afterWeek": 7, "weeks": 3 }` objects: sessions after teaching week `afterWeek` move `weeks` calendar weeks later. Both are whole numbers from 1 to 52. When the field is absent, the website uses `KNOWN_TEACHING_BREAKS` (`js/constants.js`) and otherwise no breaks; `[]` means none. The Python converter does not look breaks up, so it requires the field for Semester 2. |
 | `timezone` | No | An IANA timezone name. Defaults to `Europe/London`. |
 | `calendarName` | No | The calendar’s display name. |
 | `source` | No | The timetable page URL. |
@@ -38,14 +39,15 @@ Optional fields may be `null`. Text fields must be strings. `moduleUrl`, when pr
 
 ## How dates are worked out
 
-Teaching week numbers such as `S1 03` are turned into dates by counting whole weeks from `weekOneMonday`. Known Week One dates are taken from the University’s [term dates](https://www.liverpool.ac.uk/term-dates/):
+Teaching week numbers such as `S1 03` are turned into dates by counting whole weeks from `weekOneMonday`, plus the length of every break in `teachingBreaks` that comes before the week. Semester 2 week numbers count teaching weeks only: the 2026/27 timetable runs from `S2 01` to `S2 12` and splits ranges such as `S2 01-S2 07, S2 08-S2 12` at the Easter break, so `S2 08` is the first week after Easter. A weekly series also ends at a break, so a calendar app never repeats a session through it.
 
-| Academic year | Semester | Week One |
-| --- | --- | --- |
-| 2026/27 | 1 | 28 September 2026 |
-| 2027/28 | 1 | 27 September 2027 |
+Known dates are taken from the University’s [term dates](https://www.liverpool.ac.uk/term-dates/):
 
-Semester 2 dates are not listed yet. Its teaching is split by a three-week Easter break, and until a real Semester 2 timetable confirms whether `S2` week numbers count the break weeks, counting whole weeks may give the wrong dates after Easter.
+| Academic year | Semester | Week One | Teaching breaks |
+| --- | --- | --- | --- |
+| 2026/27 | 1 | 28 September 2026 | None |
+| 2026/27 | 2 | 1 February 2027 | 3 weeks after week 7 (Easter, 22 March to 9 April 2027) |
+| 2027/28 | 1 | 27 September 2027 | None |
 
 ## How the extractor reads the page
 

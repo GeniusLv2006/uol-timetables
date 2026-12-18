@@ -1,9 +1,18 @@
 // First teaching Monday per "academicYear:semester", from
-// https://www.liverpool.ac.uk/term-dates/. Semester 2 is omitted until its
-// week numbering around the Easter break is confirmed from a real timetable.
+// https://www.liverpool.ac.uk/term-dates/. Add a Semester 2 date only together
+// with its entry in KNOWN_TEACHING_BREAKS below.
 export const KNOWN_WEEK_ONE_DATES = {
   "2026/27:1": "2026-09-28",
+  "2026/27:2": "2027-02-01",
   "2027/28:1": "2027-09-27",
+};
+
+// Semester 2 week numbers count teaching weeks only: the 2026/27 timetable runs
+// S2 01-S2 12 and splits every range at S2 07 / S2 08 around the three-week
+// Easter break (22 March to 9 April 2027). Each entry lists the calendar weeks
+// skipped after a teaching week.
+export const KNOWN_TEACHING_BREAKS = {
+  "2026/27:2": [{ afterWeek: 7, weeks: 3 }],
 };
 
 export const DAY_OFFSETS = {

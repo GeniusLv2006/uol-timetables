@@ -72,9 +72,9 @@ Make sure you are on the My Timetable page showing a whole semester (step 2 abov
 
 ### Why are the dates a week out, or sessions after Easter wrong?
 
-The converter works out dates from the semester’s first teaching Monday (“Week One”). Semester 1 dates are built in. Semester 2 dates are not yet, because its teaching weeks are split by the Easter break.
+The converter works out dates from the semester’s first teaching Monday (“Week One”). Semester 2 week numbers count teaching weeks only, so the converter also needs to know where the Easter break falls: sessions after it are moved later by the length of the break. Both are built in for the semesters listed in the [JSON format notes](docs/timetable-json.md#how-dates-are-worked-out).
 
-For Semester 2, open the **Schedule** settings, set Week One yourself, and check sessions after Easter against My Timetable.
+For any other semester, open the **Schedule** settings, set **Week One Monday**, and for Semester 2 fill in **Break After Week** and **Break Length**. Then check a session before and after Easter against My Timetable.
 
 ### How do I update my calendar after my timetable changes?
 

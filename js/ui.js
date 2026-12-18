@@ -207,6 +207,8 @@ export function syncControls(elements, payload, preferences, profiles, onChange)
   elements.timezone.value = preferences.timezone;
   elements.semesterStart.value = preferences.semesterStart;
   elements.semesterEnd.value = preferences.semesterEnd;
+  elements.breakAfterWeek.value = preferences.teachingBreaks[0]?.afterWeek ?? "";
+  elements.breakLength.value = preferences.teachingBreaks[0]?.weeks ?? "";
   elements.includeWeeks.value = preferences.includeWeeks;
   elements.excludeWeeks.value = preferences.excludeWeeks;
   elements.readingWeek.value = preferences.readingWeek;

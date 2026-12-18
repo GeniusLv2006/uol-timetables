@@ -3,7 +3,7 @@ import { dateForWeek, parseWeekSelection, sourceWeeks } from "./timetable.js";
 
 // Preferences tied to one semester's data. Saved profiles never carry these
 // across, so applying a profile cannot move events to another semester's dates.
-const SEMESTER_FIELDS = ["weekOneMonday", "semesterStart", "semesterEnd", "includeWeeks", "excludeWeeks", "readingWeek", "calendarName", "calendarDescription"];
+const SEMESTER_FIELDS = ["weekOneMonday", "teachingBreaks", "semesterStart", "semesterEnd", "includeWeeks", "excludeWeeks", "readingWeek", "calendarName", "calendarDescription"];
 
 export function isMondayDate(value) {
   const date = new Date(`${value}T00:00:00Z`);
@@ -11,10 +11,10 @@ export function isMondayDate(value) {
 }
 
 // The default bounds span every source session, counted from weekOneMonday.
-function semesterBounds(payload, weekOneMonday) {
+function semesterBounds(payload, weekOneMonday, teachingBreaks) {
   if (!isMondayDate(weekOneMonday)) return { semesterStart: "", semesterEnd: "" };
   const dates = payload.events.flatMap((event) =>
-    sourceWeeks(event).map((week) => dateForWeek(weekOneMonday, week, event.day)),
+    sourceWeeks(event).map((week) => dateForWeek(weekOneMonday, week, event.day, teachingBreaks)),
   ).sort((a, b) => a - b);
   return {
     semesterStart: dates[0]?.toISOString().slice(0, 10) || "",
@@ -43,8 +43,9 @@ export function defaultPreferences(payload) {
     calendarColor: "#243352",
     recurrenceMode: "recurring",
     weekOneMonday: payload.weekOneMonday,
+    teachingBreaks: payload.teachingBreaks,
     timezone: payload.timezone,
-    ...semesterBounds(payload, payload.weekOneMonday),
+    ...semesterBounds(payload, payload.weekOneMonday, payload.teachingBreaks),
     includeWeeks: "",
     excludeWeeks: "",
     readingWeek: "",
@@ -145,8 +146,20 @@ export function changeWeekOne(preferences, value) {
   return next;
 }
 
+// Changing the breaks moves later sessions, so bounds that still match the
+// defaults follow them; bounds the user set are kept.
+export function changeTeachingBreaks(preferences, payload, teachingBreaks) {
+  const next = { ...preferences, teachingBreaks };
+  const before = semesterBounds(payload, preferences.weekOneMonday, preferences.teachingBreaks);
+  const after = semesterBounds(payload, preferences.weekOneMonday, teachingBreaks);
+  for (const field of ["semesterStart", "semesterEnd"]) {
+    if (preferences[field] === before[field]) next[field] = after[field];
+  }
+  return next;
+}
+
 function semesterKey(payload) {
-  return [payload.academicYear, payload.semester, payload.weekOneMonday].join("|");
+  return [payload.academicYear, payload.semester, payload.weekOneMonday, JSON.stringify(payload.teachingBreaks)].join("|");
 }
 
 // Carries preferences over when the loaded data is edited or replaced. Within
@@ -160,8 +173,8 @@ export function adoptPayload(preferences, previousPayload, payload) {
     for (const field of SEMESTER_FIELDS) next[field] = base[field];
     return next;
   }
-  const before = semesterBounds(previousPayload, preferences.weekOneMonday);
-  const after = semesterBounds(payload, preferences.weekOneMonday);
+  const before = semesterBounds(previousPayload, preferences.weekOneMonday, preferences.teachingBreaks);
+  const after = semesterBounds(payload, preferences.weekOneMonday, preferences.teachingBreaks);
   for (const field of ["semesterStart", "semesterEnd"]) {
     if (preferences[field] === before[field]) next[field] = after[field];
   }
@@ -177,7 +190,7 @@ export function effectiveWeeks(event, preferences) {
   return sourceWeeks(event).filter((week) => {
     if (included && !included.has(week)) return false;
     if (excluded.has(week)) return false;
-    const date = dateForWeek(preferences.weekOneMonday, week, event.day);
+    const date = dateForWeek(preferences.weekOneMonday, week, event.day, preferences.teachingBreaks);
     return (!start || date >= start) && (!end || date <= end);
   });
 }

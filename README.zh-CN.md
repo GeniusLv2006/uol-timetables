@@ -74,9 +74,9 @@
 
 ### 为什么日期相差一周，或复活节后的课程有误？
 
-转换器以学期第一个教学周的周一（“Week One”）为基准推算日期。第一学期的日期已内置；第二学期的教学周因复活节假期而中断，因此尚未内置。
+转换器以学期第一个教学周的周一（“Week One”）为基准推算日期。第二学期的周数只计教学周，因此转换器还需要知道复活节假期在哪一周之后：假期之后的课程会按假期长度顺延。[JSON 格式说明](docs/timetable-json.md#how-dates-are-worked-out)中列出的学期已内置这两项。
 
-对于第二学期，请在 **Schedule** 设置中手动填写 Week One，并对照 My Timetable 核对复活节后的课程。
+对于其他学期，请在 **Schedule** 设置中填写 **Week One Monday**；如果是第二学期，还要填写 **Break After Week** 和 **Break Length**。然后对照 My Timetable 核对复活节前后各一节课。
 
 ### 课表变动后如何更新日历？
 

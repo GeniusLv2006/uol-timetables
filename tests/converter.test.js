@@ -44,6 +44,25 @@ test("Python converter matches the web app's default export", { skip: !hasPython
   assert.equal(await convertWithPython(payload), convertWithBrowserCode(payload));
 });
 
+test("Python converter matches the web app across the Semester 2 Easter break", { skip: !hasPython && "python3 is not installed" }, async () => {
+  const payload = { ...structuredClone(source), semester: 2, weekOneMonday: "2027-02-01", teachingBreaks: [{ afterWeek: 7, weeks: 3 }] };
+  payload.events[0].teachingWeeks = "S2 01-S2 07, S2 08-S2 12";
+  payload.events[1].teachingWeeks = "S2 07, S2 08-S2 11";
+  const ical = await convertWithPython(payload);
+  assert.equal(ical, convertWithBrowserCode(payload));
+  assert.match(ical, /DTSTART;TZID=Europe\/London:20270412T/);
+});
+
+test("Python converter needs teachingBreaks for Semester 2 and checks them like the web app", { skip: !hasPython && "python3 is not installed" }, async () => {
+  const missing = { ...structuredClone(source), semester: 2, weekOneMonday: "2027-02-01" };
+  await assert.rejects(convertWithPython(missing), /teachingBreaks is missing/);
+  for (const teachingBreaks of [{ afterWeek: 7, weeks: 3 }, [{ afterWeek: 7 }], [{ afterWeek: true, weeks: 3 }], [{ afterWeek: 7, weeks: 53 }], [{ afterWeek: 7, weeks: 1 }, { afterWeek: 7, weeks: 2 }]]) {
+    const payload = { ...missing, teachingBreaks };
+    assert.throws(() => validatePayload(structuredClone(payload)), /teachingBreaks/);
+    await assert.rejects(convertWithPython(payload), (error) => /teachingBreaks/.test(error.stderr) && !/Traceback/.test(error.stderr));
+  }
+});
+
 test("Python converter cleans line breaks and control characters like the web app", { skip: !hasPython && "python3 is not installed" }, async () => {
   const payload = structuredClone(source);
   payload.events[0].location = "Hall\rATTENDEE:mailto:a@example.com\r\nAnnex\u0000\u000b\u0085";
