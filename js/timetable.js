@@ -1,4 +1,4 @@
-import { DAY_OFFSETS, KNOWN_WEEK_ONE_DATES } from "./constants.js";
+import { DAY_OFFSETS, KNOWN_TEACHING_BREAKS, KNOWN_WEEK_ONE_DATES } from "./constants.js";
 
 export function parseWeekRanges(value) {
   const tokens = String(value).split(",").map((token) => token.trim()).filter(Boolean);
@@ -47,13 +47,20 @@ export function sourceWeeks(event) {
   return [...new Set(weeks)].sort((a, b) => a - b);
 }
 
-export function contiguousRanges(weeks) {
+// Calendar weeks skipped before a teaching week: a break { afterWeek: 7, weeks: 3 }
+// moves week 8 and later three weeks on, because week numbers count teaching weeks only.
+export function breakWeeksBefore(week, breaks = []) {
+  return breaks.reduce((total, gap) => (week > gap.afterWeek ? total + gap.weeks : total), 0);
+}
+
+// Weeks either side of a break are not one weekly series, so a range ends there.
+export function contiguousRanges(weeks, breaks = []) {
   if (!weeks.length) return [];
   const ranges = [];
   let start = weeks[0];
   let previous = weeks[0];
   for (const week of weeks.slice(1)) {
-    if (week !== previous + 1) {
+    if (week !== previous + 1 || breakWeeksBefore(week, breaks) !== breakWeeksBefore(previous, breaks)) {
       ranges.push({ start, end: previous });
       start = week;
     }
@@ -63,10 +70,28 @@ export function contiguousRanges(weeks) {
   return ranges;
 }
 
-export function dateForWeek(weekOneMonday, week, dayCode) {
+export function dateForWeek(weekOneMonday, week, dayCode, breaks = []) {
   const date = new Date(`${weekOneMonday}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + (week - 1) * 7 + DAY_OFFSETS[dayCode]);
+  date.setUTCDate(date.getUTCDate() + (week - 1 + breakWeeksBefore(week, breaks)) * 7 + DAY_OFFSETS[dayCode]);
   return date;
+}
+
+// Breaks are { afterWeek, weeks } objects with whole numbers; they are returned
+// sorted by afterWeek so they read in teaching order.
+export function normalizeTeachingBreaks(value, label = "teachingBreaks") {
+  if (value == null) return [];
+  if (!Array.isArray(value)) throw new Error(`${label} must be a list.`);
+  const breaks = value.map((gap) => {
+    const valid = gap && typeof gap === "object" && !Array.isArray(gap)
+      && Number.isInteger(gap.afterWeek) && gap.afterWeek >= 1 && gap.afterWeek <= 52
+      && Number.isInteger(gap.weeks) && gap.weeks >= 1 && gap.weeks <= 52;
+    if (!valid) throw new Error(`Each entry in ${label} needs whole-number afterWeek and weeks between 1 and 52.`);
+    return { afterWeek: gap.afterWeek, weeks: gap.weeks };
+  }).sort((a, b) => a.afterWeek - b.afterWeek);
+  if (breaks.some((gap, index) => index && gap.afterWeek === breaks[index - 1].afterWeek)) {
+    throw new Error(`${label} lists the same afterWeek more than once.`);
+  }
+  return breaks;
 }
 
 export function compactDate(date) {
@@ -111,8 +136,10 @@ export function validatePayload(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("The JSON root must be an object.");
   const payload = { ...input };
   if (!Array.isArray(payload.events) || !payload.events.length) throw new Error("The JSON must contain a non-empty events array.");
+  const semesterKey = `${payload.academicYear}:${payload.semester}`;
   // Without a known Week One the data still loads; the Schedule settings ask for it.
-  if (!payload.weekOneMonday) payload.weekOneMonday = KNOWN_WEEK_ONE_DATES[`${payload.academicYear}:${payload.semester}`] || "";
+  if (!payload.weekOneMonday) payload.weekOneMonday = KNOWN_WEEK_ONE_DATES[semesterKey] || "";
+  payload.teachingBreaks = normalizeTeachingBreaks(payload.teachingBreaks ?? KNOWN_TEACHING_BREAKS[semesterKey]);
   if (payload.weekOneMonday) {
     const weekOne = new Date(`${payload.weekOneMonday}T00:00:00Z`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(payload.weekOneMonday) || Number.isNaN(weekOne.valueOf()) || weekOne.getUTCDay() !== 1) {

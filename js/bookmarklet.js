@@ -1,8 +1,8 @@
-import { KNOWN_WEEK_ONE_DATES } from "./constants.js";
+import { KNOWN_TEACHING_BREAKS, KNOWN_WEEK_ONE_DATES } from "./constants.js";
 
 // Serialised with toString() into the bookmarklet, so the body cannot import
-// modules; known Week One dates are passed in as an argument instead.
-export async function extractTimetable(knownStarts = {}) {
+// modules; known Week One dates and teaching breaks are passed in instead.
+export async function extractTimetable(knownStarts = {}, knownBreaks = {}) {
   try {
     const table = document.querySelector("table");
     if (!table) throw new Error("No timetable table was found on this page.");
@@ -61,6 +61,7 @@ export async function extractTimetable(knownStarts = {}) {
       semester,
       timezone: "Europe/London",
       weekOneMonday: knownStarts[`${academicYear}:${semester}`] || "",
+      teachingBreaks: knownBreaks[`${academicYear}:${semester}`] || [],
       calendarName: `University of Liverpool · Semester ${semester}`,
       generatedAt: new Date().toISOString(),
       events,
@@ -102,4 +103,4 @@ export async function extractTimetable(knownStarts = {}) {
   }
 }
 
-export const bookmarkletCode = `javascript:(${extractTimetable.toString()})(${JSON.stringify(KNOWN_WEEK_ONE_DATES)})`;
+export const bookmarkletCode = `javascript:(${extractTimetable.toString()})(${JSON.stringify(KNOWN_WEEK_ONE_DATES)}, ${JSON.stringify(KNOWN_TEACHING_BREAKS)})`;

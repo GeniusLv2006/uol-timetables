@@ -4,7 +4,7 @@ export function buildOccurrences(entries, preferences) {
   return entries.flatMap(({ event, weeks }) => weeks.map((week) => ({
     event,
     week,
-    date: dateForWeek(preferences.weekOneMonday, week, event.day),
+    date: dateForWeek(preferences.weekOneMonday, week, event.day, preferences.teachingBreaks),
     start: minutesFromTime(event.start),
     end: minutesFromTime(event.end),
   })));

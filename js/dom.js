@@ -57,6 +57,8 @@ export const elements = {
   timezone: document.querySelector("#timezone"),
   semesterStart: document.querySelector("#semester-start"),
   semesterEnd: document.querySelector("#semester-end"),
+  breakAfterWeek: document.querySelector("#break-after-week"),
+  breakLength: document.querySelector("#break-length"),
   includeWeeks: document.querySelector("#include-weeks"),
   excludeWeeks: document.querySelector("#exclude-weeks"),
   readingWeek: document.querySelector("#reading-week"),
