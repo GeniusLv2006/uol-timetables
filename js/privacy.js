@@ -64,7 +64,7 @@ export function installPrivacyControls({
     stateLabel.textContent = savedEnabled ? "On" : "Off";
     saveRegion.hidden = true;
     saveButton.disabled = false;
-    saveButton.textContent = "Save & Reload";
+    saveButton.textContent = "Save and reload";
   };
 
   syncState();

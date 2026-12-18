@@ -7,5 +7,5 @@ test("contact address is reconstructed only in the browser", () => {
   const address = decodeContactAddress();
   assert.equal(address.split("@").length, 2);
   assert.ok(address.startsWith("contact"));
-  assert.ok(address.endsWith(".tv"));
+  assert.ok(address.endsWith(".uk"));
 });

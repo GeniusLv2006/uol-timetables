@@ -11,7 +11,7 @@
 
 所有处理均在本地浏览器中完成：课表不会上传，无需安装软件，也无需注册账号。
 
-![UoL Timetable Converter 首页，展示保存、访问、粘贴、导出四个步骤](docs/images/home.png)
+![UoL Timetable Converter 首页：左侧为三个步骤，右侧为一周示例课表](docs/images/home.png)
 
 > [!IMPORTANT]
 > 本项目为**非官方独立工具**，与利物浦大学（University of Liverpool）及西交利物浦大学（XJTLU）均无关联，未经其认可，也不由其运营。`xjtlu.uk` 为个人注册的域名，并非学校官方网站。课表信息以 My Timetable 为准，重要课程请务必在 My Timetable 中核对。
@@ -23,9 +23,10 @@
 - **一键复制课表**：书签仅需保存一次，此后单击即可复制。
 - **生成 `.ics` 日历文件**：准确还原日期、时间、教室与教学周，并自动处理英国夏令时与冬令时的切换。
 - **导出前自定义**：可调整事件标题、课程简称、提醒及所含课程，并可按课程拆分为多个日历。
+- **下载前逐周预览**：可按周核对日期与教室。
 - **自动检测问题**：如重复课程、时间冲突等。
 
-![加载示例数据后的转换器：3 门课程、4 个课程安排、11 节课，无冲突，以及 Export Calendar 按钮](docs/images/converter.png)
+![加载示例数据后的转换器：左侧为下载选项，右侧为示例课表第 1 周，其中一节课已展开显示详情](docs/images/converter.png)
 
 ## 使用方法
 
@@ -33,9 +34,9 @@
 
 ### 1. 保存提取书签（仅需一次）
 
-打开 <https://timetables.xjtlu.uk>，将金色的 **Copy UoL Timetable** 按钮拖动到浏览器书签栏。
+打开 <https://timetables.xjtlu.uk>，将 **Copy UoL Timetable** 按钮拖动到浏览器书签栏。
 
-若书签栏未显示，请先将其打开（Windows 和 Linux 按 `Ctrl+Shift+B`，Mac 按 `Cmd+Shift+B`）。若无法拖动，请单击 **Copy Bookmarklet Code**，然后手动新建书签，并将复制的代码粘贴到书签的网址栏中。
+若书签栏未显示，请先将其打开（Windows 和 Linux 按 `Ctrl+Shift+B`，Mac 按 `Cmd+Shift+B`）。若无法拖动，请单击 **Copy the code instead**，然后手动新建书签，并将复制的代码粘贴到书签的网址栏中。
 
 ### 2. 复制课表
 
@@ -47,7 +48,7 @@
 
 ### 3. 粘贴到转换器
 
-返回 <https://timetables.xjtlu.uk>，将课表粘贴到 **Timetable JSON** 输入框中（`Ctrl+V` 或 `Cmd+V`），或将下载的 `.json` 文件拖入其中。检查预览并按需调整设置后，单击 **Export Calendar** 并确认，即可下载 `.ics` 日历文件。
+返回 <https://timetables.xjtlu.uk>，单击 **Paste timetable**（或在页面任意位置按 `Ctrl+V` 或 `Cmd+V`），也可将下载的 `.json` 文件拖到页面上。在预览中翻看几周，选好选项后单击 **Download calendar** 并确认，即可下载 `.ics` 日历文件。
 
 ### 4. 导入日历应用
 
@@ -76,7 +77,7 @@
 
 转换器以学期第一个教学周的周一（“Week One”）为基准推算日期。第二学期的周数只计教学周，因此转换器还需要知道复活节假期在哪一周之后：假期之后的课程会按假期长度顺延。[JSON 格式说明](docs/timetable-json.md#how-dates-are-worked-out)中列出的学期已内置这两项。
 
-对于其他学期，请在 **Schedule** 设置中填写 **Week One Monday**；如果是第二学期，还要填写 **Break After Week** 和 **Break Length**。然后对照 My Timetable 核对复活节前后各一节课。
+对于其他学期，请打开 **More options** 中的 **Weeks and breaks**，填写 **Week One Monday**；如果是第二学期，还要填写 **Break after week** 和 **Break length in weeks**。然后对照 My Timetable 核对复活节前后各一节课。
 
 ### 课表变动后如何更新日历？
 
@@ -88,7 +89,7 @@
 
 ### 为什么所有课程均相差一小时？
 
-请检查 **Schedule** 设置中的时区，通常应为 `Europe/London`。日历应用会自动按你所在的时区显示时间。
+请检查 **More options** 中 **Weeks and breaks** 下的时区，通常应为 `Europe/London`。日历应用会自动按你所在的时区显示时间。
 
 ### 能否在手机上使用？
 
@@ -100,14 +101,16 @@
 
 ## 自定义选项
 
-加载课表后，可在以下四个标签页中调整日历：
+加载课表后，**Download** 步骤中提供最常用的选项：事件标题、提醒，以及导出为单个日历还是按课程或课程类型拆分。修改后，周视图会随之更新。
 
-- **Naming**（命名）：事件标题格式、课程简称、日历名称、文件名及建议颜色。
-- **Details**（详情）：事件描述的显示内容、提醒及地点格式。
-- **Schedule**（日程）：Week One、时区、学期起止日期、所含教学周、阅读周，以及导出为重复事件还是单独事件。
-- **Delivery**（授课形式）：所含课程类型（讲座、研讨课等），以及导出为单个日历，还是按课程或课程类型拆分为多个日历。
+周视图下方的 **More options** 中还有其余设置：
 
-上述设置可在浏览器中保存为命名的**配置**（profile），供下学期继续使用。配置仅保存格式偏好，日期始终以加载的课表为准。
+- **Calendar**（日历）：日历名称、文件名、描述、建议颜色，以及导出为重复事件还是单独事件。
+- **Short names**（简称）：课程简称、地点格式及教室简称。
+- **Event notes**（事件备注）：每个事件备注中显示的内容及顺序。
+- **Weeks and breaks**（教学周与假期）：Week One、时区、复活节假期、首末日期、所含教学周及阅读周。
+- **Classes to include**（所含课程）：保留哪些课程类型（讲座、研讨课等）及哪些具体课程。
+- **Saved settings**（已存设置）：将上述选择保存在浏览器中，供下学期继续使用。已存设置仅保存格式偏好，日期始终以加载的课表为准。
 
 ## 命令行转换器
 
