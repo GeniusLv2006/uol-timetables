@@ -11,7 +11,7 @@ Turn your University of Liverpool **My Timetable** into a calendar file you can 
 
 Everything happens in your own browser. Your timetable is never uploaded, and you do not need to install anything or create an account.
 
-![The UoL Timetable Converter home page, showing the four steps: save, visit, paste, export](docs/images/home.png)
+![The UoL Timetable Converter home page: three steps on the left and an example week of classes on the right](docs/images/home.png)
 
 > [!IMPORTANT]
 > This is an **unofficial, independent tool**. It is not affiliated with, endorsed by, or operated by the University of Liverpool or Xi’an Jiaotong-Liverpool University (XJTLU). The `xjtlu.uk` domain is privately registered and is not a university website. My Timetable remains the authoritative source: always check important sessions there.
@@ -21,9 +21,10 @@ Everything happens in your own browser. Your timetable is never uploaded, and yo
 - **Copies your timetable in one click** with a bookmark you save once.
 - **Creates an `.ics` calendar file** with the right dates, times, rooms, and teaching weeks, including the change between British Summer Time and Greenwich Mean Time.
 - **Lets you personalise the calendar** before you export it: event titles, module nicknames, reminders, which sessions to include, and whether to split it into one calendar per module.
+- **Shows your weeks before you download**, so you can check dates and rooms week by week.
 - **Warns you about problems** such as duplicate or clashing sessions.
 
-![The converter with sample data loaded: a summary of 3 modules, 4 patterns, and 11 sessions, no conflicts, and an Export Calendar button](docs/images/converter.png)
+![The converter with sample data loaded: the download options on the left and week 1 of the sample timetable on the right, with one class opened to show its details](docs/images/converter.png)
 
 ## How to use it
 
@@ -31,9 +32,9 @@ It is easiest on a computer, using Chrome, Edge, Firefox, or Safari.
 
 ### 1. Save the extractor (once)
 
-Open <https://timetables.xjtlu.uk> and drag the gold **Copy UoL Timetable** button to your browser’s bookmarks bar.
+Open <https://timetables.xjtlu.uk> and drag the **Copy UoL Timetable** button to your browser’s bookmarks bar.
 
-If your bookmarks bar is hidden, show it first (`Ctrl+Shift+B` on Windows and Linux, `Cmd+Shift+B` on Mac). If dragging does not work, click **Copy Bookmarklet Code**, create a new bookmark by hand, and paste the copied code as its URL or address.
+If your bookmarks bar is hidden, show it first (`Ctrl+Shift+B` on Windows and Linux, `Cmd+Shift+B` on Mac). If dragging does not work, click **Copy the code instead**, create a new bookmark by hand, and paste the copied code as its URL or address.
 
 ### 2. Copy your timetable
 
@@ -45,7 +46,7 @@ If your browser blocks clipboard access, the timetable is downloaded as a `.json
 
 ### 3. Paste it into the converter
 
-Go back to <https://timetables.xjtlu.uk> and paste into the **Timetable JSON** box (`Ctrl+V` or `Cmd+V`), or drag in the downloaded `.json` file. Check the preview, adjust any settings you like, click **Export Calendar**, and confirm. A `.ics` calendar file is downloaded.
+Go back to <https://timetables.xjtlu.uk> and click **Paste timetable** (or press `Ctrl+V` or `Cmd+V` anywhere on the page), or drop the downloaded `.json` file onto the page. Look through a few weeks in the preview, choose your options, click **Download calendar**, and confirm. A `.ics` calendar file is downloaded.
 
 ### 4. Add the calendar file to your calendar app
 
@@ -74,7 +75,7 @@ Make sure you are on the My Timetable page showing a whole semester (step 2 abov
 
 The converter works out dates from the semester’s first teaching Monday (“Week One”). Semester 2 week numbers count teaching weeks only, so the converter also needs to know where the Easter break falls: sessions after it are moved later by the length of the break. Both are built in for the semesters listed in the [JSON format notes](docs/timetable-json.md#how-dates-are-worked-out).
 
-For any other semester, open the **Schedule** settings, set **Week One Monday**, and for Semester 2 fill in **Break After Week** and **Break Length**. Then check a session before and after Easter against My Timetable.
+For any other semester, open **More options** and then **Weeks and breaks**. Set **Week One Monday**, and for Semester 2 fill in **Break after week** and **Break length in weeks**. Then check a session before and after Easter against My Timetable.
 
 ### How do I update my calendar after my timetable changes?
 
@@ -86,7 +87,7 @@ The exported calendar is a snapshot and does not update by itself. To update it:
 
 ### Why are all events an hour out?
 
-Check the timezone in the **Schedule** settings. It should normally be `Europe/London`, and your calendar app will show the times in your own timezone.
+Check the timezone in **More options**, under **Weeks and breaks**. It should normally be `Europe/London`, and your calendar app will show the times in your own timezone.
 
 ### Can I use it on my phone?
 
@@ -98,14 +99,16 @@ Please [open an issue](https://github.com/GeniusLv2006/uol-timetables/issues/new
 
 ## Personalisation options
 
-Once your timetable is loaded, four tabs let you change the calendar before export:
+Once your timetable is loaded, the **Download** step offers the most common choices: event titles, a reminder, and whether to make one calendar or one per module or session type. The week view updates as you change them.
 
-- **Naming**: event title format, module nicknames, calendar name, file name, and suggested colour.
-- **Details**: what appears in event descriptions, reminders, and how locations are written.
-- **Schedule**: Week One, timezone, semester dates, which teaching weeks to include, reading week, and repeating or individual events.
-- **Delivery**: which kinds of sessions to include (lectures, workshops, and so on), and whether to export one calendar or one per module or session type.
+**More options**, below the week view, has the rest:
 
-You can save these choices as a named **profile** in your browser and reuse them next semester. Profiles keep your style choices; dates always come from the timetable you load.
+- **Calendar**: calendar name, file name, description, suggested colour, and repeating or separate events.
+- **Short names**: module nicknames, how locations are written, and shorter room names.
+- **Event notes**: what appears in each event’s notes, and in what order.
+- **Weeks and breaks**: Week One, timezone, the Easter break, first and last day, which teaching weeks to include, and reading week.
+- **Classes to include**: which kinds of sessions (lectures, workshops, and so on) and which individual classes to keep.
+- **Saved settings**: save these choices in your browser and reuse them next semester. Saved settings keep your style choices; dates always come from the timetable you load.
 
 ## Command-line converter
 

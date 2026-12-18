@@ -26,10 +26,10 @@ export const DAY_OFFSETS = {
 };
 
 export const DESCRIPTION_FIELDS = {
-  activity: { label: "Activity Code", prefix: "Activity", field: "activity" },
-  deliveryType: { label: "Delivery Type", prefix: "Type", field: "deliveryType" },
-  teachingWeeks: { label: "Teaching Weeks", prefix: "Teaching Weeks", field: "teachingWeeks" },
-  academic: { label: "Academic", prefix: "Academic", field: "academic" },
-  moduleUrl: { label: "Module URL", prefix: "Module", field: "moduleUrl" },
-  source: { label: "Timetable Source", prefix: "Source", field: "source" },
+  activity: { label: "Activity code", prefix: "Activity", field: "activity" },
+  deliveryType: { label: "Type", prefix: "Type", field: "deliveryType" },
+  teachingWeeks: { label: "Teaching weeks", prefix: "Teaching Weeks", field: "teachingWeeks" },
+  academic: { label: "Staff", prefix: "Academic", field: "academic" },
+  moduleUrl: { label: "Module link", prefix: "Module", field: "moduleUrl" },
+  source: { label: "Timetable source", prefix: "Source", field: "source" },
 };

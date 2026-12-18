@@ -16,6 +16,7 @@ import { loadProfiles, saveProfiles } from "./profiles.js";
 import { installPrivacyControls } from "./privacy.js";
 import { normalizeTeachingBreaks, validatePayload } from "./timetable.js";
 import { renderProfiles, renderSummary, renderSummaryUnavailable, syncControls } from "./ui.js";
+import { createWeekView } from "./week.js";
 
 const state = {
   payload: null,
@@ -23,10 +24,13 @@ const state = {
   outputs: [],
   preferencesPayload: null,
   pendingExports: [],
-  compactAfterPaste: false,
+  pasted: false,
+  freshPayload: false,
   inputTimer: null,
   toastTimer: null,
 };
+
+const weekView = createWeekView(elements.weekView);
 
 installContactReveal(document.querySelector("#reveal-email"));
 installPrivacyControls({
@@ -63,7 +67,7 @@ async function copyText(text, successMessage) {
     }
     temporary.remove();
   }
-  showToast(copied ? successMessage : "Copying was blocked by the browser. Select the text and copy it manually.");
+  showToast(copied ? successMessage : "Your browser blocked copying. Select the text and copy it yourself.");
 }
 
 function downloadCalendar(output) {
@@ -91,7 +95,7 @@ function confirmCalendarExport() {
   const outputs = state.pendingExports;
   state.pendingExports = [];
   outputs.forEach((output, index) => setTimeout(() => downloadCalendar(output), index * 120));
-  showToast(outputs.length === 1 ? `${outputs[0].filename} exported as a static snapshot.` : `${outputs.length} static calendar files exported.`);
+  showToast(outputs.length === 1 ? `${outputs[0].filename} downloaded.` : `${outputs.length} calendar files downloaded.`);
 }
 
 function refreshOutput() {
@@ -103,37 +107,48 @@ function refreshOutput() {
       .sort((a, b) => a.date - b.date || a.start - b.start);
     const issues = findDiagnostics(entries, state.preferences);
     state.outputs = buildOutputs(state.payload, state.preferences, entries);
+    const modules = [...new Set(state.payload.events.map((event) => event.moduleCode))].sort();
     renderSummary(elements, {
-      payload: state.payload,
       preferences: state.preferences,
       entries,
       occurrences,
       issues,
       outputs: state.outputs,
     }, requestCalendarExport);
-    elements.liveStatus.textContent = entries.length ? "Valid Timetable · Ready To Export" : "No Events Match Filters";
-    elements.liveStatus.className = entries.length ? "live-status valid" : "live-status invalid";
-    elements.validationMessage.hidden = true;
+    weekView.show({ entries, occurrences, preferences: state.preferences, modules }, { fresh: state.freshPayload });
+    state.freshPayload = false;
   } catch (error) {
     state.outputs = [];
     renderSummaryUnavailable(elements, state.preferences, error.message);
-    elements.liveStatus.textContent = "Settings Need Attention";
-    elements.liveStatus.className = "live-status invalid";
-    elements.validationMessage.hidden = false;
-    elements.validationMessage.textContent = error.message;
   }
 }
 
-function setWorkbenchCompact(compact) {
-  const isCompact = compact && Boolean(state.payload);
-  elements.workbench.classList.toggle("is-compact", isCompact);
-  elements.workbench.dataset.mode = isCompact ? "review" : "edit";
-  elements.editJson.setAttribute("aria-expanded", String(!isCompact));
-  elements.reviewJson.hidden = isCompact || !state.payload;
-  if (isCompact) requestAnimationFrame(() => elements.editJson.focus());
+// One place decides which parts of the three steps are visible.
+function setStage() {
+  const loaded = Boolean(state.payload);
+  elements.stepGet.classList.toggle("is-done", loaded);
+  elements.stepPaste.classList.toggle("is-done", loaded);
+  elements.stepDownload.classList.toggle("is-waiting", !loaded);
+  elements.getBody.hidden = loaded && elements.showGet.getAttribute("aria-expanded") !== "true";
+  elements.getDone.hidden = !loaded;
+  elements.pasteEmpty.hidden = loaded;
+  elements.pasteDone.hidden = !loaded;
+  elements.downloadWait.hidden = loaded;
+  elements.downloadBody.hidden = !loaded;
+  elements.options.hidden = !loaded;
+  elements.jsonArea.hidden = !state.showJson;
+  elements.editJson.setAttribute("aria-expanded", String(Boolean(state.showJson)));
+  elements.editJson.textContent = state.showJson ? "Hide JSON" : "Edit JSON";
 }
 
-function renderValid(payload, compactOnSuccess = false) {
+function showJson(visible, focus = false) {
+  state.showJson = visible;
+  setStage();
+  if (visible && focus) elements.jsonInput.focus();
+}
+
+function renderValid(payload) {
+  const fresh = !state.payload;
   state.payload = payload;
   if (!state.preferences || !state.preferencesPayload) {
     state.preferences = defaultPreferences(payload);
@@ -142,45 +157,46 @@ function renderValid(payload, compactOnSuccess = false) {
     state.preferences = adoptPayload(state.preferences, state.preferencesPayload, payload);
   }
   state.preferencesPayload = payload;
+  state.freshPayload = fresh;
   syncControls(elements, payload, state.preferences, loadProfiles(), refreshOutput);
-  elements.summaryEmpty.hidden = true;
-  elements.summary.hidden = false;
-  elements.customizer.hidden = false;
   elements.validationMessage.hidden = true;
-  elements.compactCharacterCount.textContent = elements.jsonInput.value.length.toLocaleString();
-  elements.compactEventCount.textContent = payload.events.length.toLocaleString();
+  setStage();
   refreshOutput();
-  if (compactOnSuccess) setWorkbenchCompact(true);
-  else elements.reviewJson.hidden = false;
 }
 
-function renderInvalid(message, isEmpty = false) {
+function renderInvalid(message) {
   state.payload = null;
   state.outputs = [];
-  elements.summary.hidden = true;
-  elements.summaryEmpty.hidden = false;
-  elements.customizer.hidden = true;
-  setWorkbenchCompact(false);
-  elements.liveStatus.textContent = isEmpty ? "Waiting For Timetable Data" : "JSON Needs Attention";
-  elements.liveStatus.className = isEmpty ? "live-status" : "live-status invalid";
-  elements.validationMessage.hidden = isEmpty;
   elements.validationMessage.textContent = message;
+  elements.validationMessage.hidden = !message;
+  setStage();
+  weekView.showExample();
 }
 
-function processJson({ compactOnSuccess = false } = {}) {
+// Returns true when the text held a valid timetable.
+function processJson({ hideEditor = false } = {}) {
   const value = elements.jsonInput.value.trim();
-  elements.characterCount.textContent = `${elements.jsonInput.value.length.toLocaleString()} Characters`;
   if (!value) {
-    renderInvalid("", true);
-    return;
-  }
-  try {
-    renderValid(validatePayload(JSON.parse(value)), compactOnSuccess);
-    return true;
-  } catch (error) {
-    renderInvalid(error.message);
+    renderInvalid("");
     return false;
   }
+  try {
+    renderValid(validatePayload(JSON.parse(value)));
+    if (hideEditor) showJson(false);
+    return true;
+  } catch (error) {
+    const message = error instanceof SyntaxError
+      ? "This isn’t timetable data. Click the bookmark on My Timetable, then paste again."
+      : error.message;
+    state.showJson = true;
+    renderInvalid(message);
+    return false;
+  }
+}
+
+function importText(text, successMessage) {
+  elements.jsonInput.value = text;
+  if (processJson({ hideEditor: true }) && successMessage) showToast(successMessage);
 }
 
 async function loadFile(file) {
@@ -189,9 +205,7 @@ async function loadFile(file) {
     showToast("That file is larger than the 5 MB limit.");
     return;
   }
-  elements.jsonInput.value = await file.text();
-  processJson({ compactOnSuccess: true });
-  showToast(`${file.name} loaded.`);
+  importText(await file.text(), `${file.name} loaded.`);
 }
 
 function bindPreference(element, key, eventName = "input", transform = (value) => value) {
@@ -205,105 +219,117 @@ function bindPreference(element, key, eventName = "input", transform = (value) =
 elements.bookmarklet.setAttribute("href", bookmarkletCode);
 elements.bookmarklet.addEventListener("click", (event) => {
   event.preventDefault();
-  showToast("Drag this button to your bookmarks bar, then use it on the timetable page.");
+  showToast("Drag this button to your bookmarks bar, then click it on My Timetable.");
 });
-elements.copyBookmarklet.addEventListener("click", () => copyText(bookmarkletCode, "Bookmarklet code copied."));
-elements.pasteClipboard.addEventListener("click", async () => {
-  try {
-    const text = await navigator.clipboard.readText();
-    if (!text.trim()) throw new Error("empty");
-    elements.jsonInput.value = text;
-    processJson({ compactOnSuccess: true });
-    elements.workbench.scrollIntoView({ behavior: "smooth", block: "start" });
-    showToast("Clipboard content pasted.");
-  } catch {
-    elements.jsonInput.focus();
-    showToast("Clipboard access was unavailable. Paste into the editor manually.");
-  }
+elements.copyBookmarklet.addEventListener("click", () => copyText(bookmarkletCode, "Code copied. Paste it as the address of a new bookmark."));
+elements.showGet.addEventListener("click", () => {
+  const open = elements.showGet.getAttribute("aria-expanded") !== "true";
+  elements.showGet.setAttribute("aria-expanded", String(open));
+  elements.showGet.textContent = open ? "Hide" : "Show how";
+  setStage();
 });
 
-elements.jsonInput.addEventListener("paste", () => {
-  state.compactAfterPaste = true;
+elements.pasteClipboard.addEventListener("click", async () => {
+  let text = "";
+  try {
+    text = await navigator.clipboard.readText();
+  } catch {
+    showJson(true, true);
+    showToast("Your browser blocked the clipboard. Paste into the box instead.");
+    return;
+  }
+  if (!text.trim()) {
+    showToast("The clipboard is empty. Click the bookmark on My Timetable first.");
+    return;
+  }
+  importText(text, "Timetable pasted.");
 });
-elements.jsonInput.addEventListener("input", (event) => {
+
+// Pasting anywhere on the page, outside a form field, imports the timetable.
+document.addEventListener("paste", (event) => {
+  if (event.target.closest("input, textarea, select, [contenteditable]") || document.querySelector("dialog[open]")) return;
+  const text = event.clipboardData?.getData("text") || "";
+  if (!text.trim()) return;
+  event.preventDefault();
+  importText(text, "Timetable pasted.");
+});
+
+elements.showJson.addEventListener("click", () => showJson(true, true));
+elements.editJson.addEventListener("click", () => showJson(!state.showJson, true));
+elements.jsonInput.addEventListener("paste", () => {
+  state.pasted = true;
+});
+elements.jsonInput.addEventListener("input", () => {
   clearTimeout(state.inputTimer);
-  const compactOnSuccess = state.compactAfterPaste || event.inputType === "insertFromPaste";
-  state.compactAfterPaste = false;
-  state.inputTimer = setTimeout(() => processJson({ compactOnSuccess }), 180);
+  const hideEditor = state.pasted && !state.payload;
+  state.pasted = false;
+  state.inputTimer = setTimeout(() => processJson({ hideEditor }), 180);
 });
 elements.fileInput.addEventListener("change", () => loadFile(elements.fileInput.files[0]));
-for (const type of ["dragenter", "dragover"]) {
-  elements.dropZone.addEventListener(type, (event) => {
-    event.preventDefault();
-    elements.dropZone.classList.add("dragover");
-  });
-}
-for (const type of ["dragleave", "drop"]) {
-  elements.dropZone.addEventListener(type, (event) => {
-    event.preventDefault();
-    elements.dropZone.classList.remove("dragover");
-  });
-}
-elements.dropZone.addEventListener("drop", (event) => loadFile(event.dataTransfer.files[0]));
+
+let dragDepth = 0;
+const carriesFiles = (event) => [...(event.dataTransfer?.types || [])].includes("Files");
+document.addEventListener("dragenter", (event) => {
+  if (!carriesFiles(event)) return;
+  dragDepth += 1;
+  document.body.classList.add("is-dropping");
+});
+document.addEventListener("dragleave", (event) => {
+  if (!carriesFiles(event)) return;
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (!dragDepth) document.body.classList.remove("is-dropping");
+});
+document.addEventListener("dragover", (event) => {
+  if (carriesFiles(event)) event.preventDefault();
+});
+document.addEventListener("drop", (event) => {
+  if (!carriesFiles(event)) return;
+  event.preventDefault();
+  dragDepth = 0;
+  document.body.classList.remove("is-dropping");
+  loadFile(event.dataTransfer.files[0]);
+});
+
 elements.loadSample.addEventListener("click", async () => {
   try {
     const response = await fetch("timetable.sample.json");
     if (!response.ok) throw new Error();
-    elements.jsonInput.value = JSON.stringify(await response.json(), null, 2);
-    processJson({ compactOnSuccess: true });
-    showToast("Included sample loaded.");
+    importText(JSON.stringify(await response.json(), null, 2), "Sample timetable loaded.");
   } catch {
-    showToast("Start the local server to load the included sample.");
+    showToast("The sample couldn’t be loaded. Run the site from a local server.");
   }
 });
 elements.clearJson.addEventListener("click", () => {
   elements.jsonInput.value = "";
   elements.fileInput.value = "";
+  state.showJson = false;
   processJson();
-  elements.jsonInput.focus();
+  elements.pasteClipboard.focus();
 });
-elements.editJson.addEventListener("click", () => {
-  setWorkbenchCompact(false);
-  requestAnimationFrame(() => {
-    elements.jsonInput.focus();
-    elements.jsonInput.scrollIntoView({ behavior: "smooth", block: "center" });
-  });
-});
-elements.reviewJson.addEventListener("click", () => {
-  processJson({ compactOnSuccess: true });
-});
-
-const configTabs = [...document.querySelectorAll(".config-tab")];
-
-function selectConfigTab(tab, focus = false) {
-  for (const item of configTabs) {
-    const active = item === tab;
-    item.classList.toggle("active", active);
-    item.setAttribute("aria-selected", String(active));
-    item.tabIndex = active ? 0 : -1;
-    const panel = document.getElementById(item.getAttribute("aria-controls"));
-    panel.classList.toggle("active", active);
-    panel.hidden = !active;
+const optionTabs = [...elements.options.querySelectorAll('[role="tab"]')];
+function selectOptionTab(tab, focus = false) {
+  for (const other of optionTabs) {
+    const selected = other === tab;
+    other.setAttribute("aria-selected", String(selected));
+    other.tabIndex = selected ? 0 : -1;
+    document.getElementById(other.getAttribute("aria-controls")).hidden = !selected;
   }
   if (focus) tab.focus();
 }
-
-configTabs.forEach((tab, index) => {
-  tab.addEventListener("click", () => selectConfigTab(tab));
+for (const tab of optionTabs) {
+  tab.addEventListener("click", () => selectOptionTab(tab));
   tab.addEventListener("keydown", (event) => {
-    const targets = {
-      ArrowDown: configTabs[(index + 1) % configTabs.length],
-      ArrowRight: configTabs[(index + 1) % configTabs.length],
-      ArrowUp: configTabs[(index - 1 + configTabs.length) % configTabs.length],
-      ArrowLeft: configTabs[(index - 1 + configTabs.length) % configTabs.length],
-      Home: configTabs[0],
-      End: configTabs.at(-1),
-    };
-    if (!targets[event.key]) return;
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+    const index = optionTabs.indexOf(tab);
+    let next = null;
+    if (step) next = optionTabs[(index + step + optionTabs.length) % optionTabs.length];
+    if (event.key === "Home") next = optionTabs[0];
+    if (event.key === "End") next = optionTabs.at(-1);
+    if (!next) return;
     event.preventDefault();
-    selectConfigTab(targets[event.key], true);
+    selectOptionTab(next, true);
   });
-});
+}
 
 elements.titleFormat.addEventListener("change", () => {
   if (!state.preferences) return;
@@ -346,7 +372,7 @@ function changeBreakFields() {
     try {
       breaks = normalizeTeachingBreaks([{ afterWeek: Number(afterWeek), weeks: Number(length) }, ...rest], "the break settings");
     } catch {
-      showToast("Break After Week and Break Length must be whole numbers from 1 to 52.");
+      showToast("Break after week and break length must be whole numbers from 1 to 52.");
       return;
     }
   }
@@ -392,15 +418,15 @@ elements.saveProfile.addEventListener("click", () => {
   if (!state.preferences) return;
   const name = elements.profileName.value.trim();
   if (!name) {
-    showToast("Enter a profile name before saving.");
+    showToast("Give these settings a name first.");
     elements.profileName.focus();
     return;
   }
   const profiles = loadProfiles();
-  if (profiles[name] && !confirm(`Replace the saved profile “${name}”?`)) return;
+  if (profiles[name] && !confirm(`Replace the saved settings “${name}”?`)) return;
   profiles[name] = structuredClone(state.preferences);
   if (!saveProfiles(profiles)) {
-    showToast("This browser blocked saving the profile. Check private browsing or storage settings.");
+    showToast("This browser blocked saving. Check private browsing or storage settings.");
     return;
   }
   renderProfiles(elements, profiles);
@@ -417,19 +443,19 @@ elements.profileSelect.addEventListener("change", () => {
   syncControls(elements, state.payload, state.preferences, loadProfiles(), refreshOutput);
   elements.profileSelect.value = name;
   refreshOutput();
-  showToast("Saved profile applied.");
+  showToast("Saved settings applied.");
 });
 elements.deleteProfile.addEventListener("click", () => {
   const name = elements.profileSelect.value;
   if (!name) {
-    showToast("Choose a saved profile to delete.");
+    showToast("Choose saved settings to delete.");
     return;
   }
-  if (!confirm(`Delete the saved profile “${name}”?`)) return;
+  if (!confirm(`Delete the saved settings “${name}”?`)) return;
   const profiles = loadProfiles();
   delete profiles[name];
   if (!saveProfiles(profiles)) {
-    showToast("This browser blocked updating saved profiles.");
+    showToast("This browser blocked the change to saved settings.");
     return;
   }
   elements.profileSelect.value = "";
@@ -451,8 +477,8 @@ elements.exportDialog.addEventListener("click", (event) => {
 });
 elements.copyIcal.addEventListener("click", () => {
   if (!state.outputs.length) return;
-  const suffix = state.outputs.length > 1 ? " The first calendar was copied." : "";
-  copyText(state.outputs[0].ical, `iCalendar text copied.${suffix}`);
+  const suffix = state.outputs.length > 1 ? " Only the first calendar was copied." : "";
+  copyText(state.outputs[0].ical, `Calendar text copied.${suffix}`);
 });
 
 processJson();
