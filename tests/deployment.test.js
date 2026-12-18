@@ -75,3 +75,18 @@ test("privacy controls disclose analytics and persist an opt-out", () => {
   assert.match(privacyScript, /uol_timetable_analytics/);
   assert.match(privacyScript, /location\.reload\(\)/);
 });
+
+test("the colour theme is set before the stylesheet loads and follows the system by default", async () => {
+  const themeScript = await readFile(new URL("../js/theme.js", import.meta.url), "utf8");
+  const head = homepage.slice(0, homepage.indexOf("</head>"));
+  assert.match(head, /<meta name="color-scheme" content="light dark" \/>/);
+  assert.ok(head.indexOf('<script src="js/theme.js"></script>') !== -1, "theme.js is a classic script in <head>");
+  assert.ok(head.indexOf("js/theme.js") < head.indexOf('href="styles.css"'), "theme.js runs before the stylesheet");
+  assert.match(styles, /:root \{\s*color-scheme: light dark;/);
+  assert.match(styles, /:root\[data-theme="light"\] \{ color-scheme: light; \}/);
+  assert.match(styles, /:root\[data-theme="dark"\] \{ color-scheme: dark; \}/);
+  for (const choice of ["system", "light", "dark"]) {
+    assert.match(homepage, new RegExp(`data-theme-choice="${choice}"`));
+  }
+  assert.doesNotMatch(themeScript, /^\s*(import|export)\b/m, "theme.js must stay a classic script");
+});
