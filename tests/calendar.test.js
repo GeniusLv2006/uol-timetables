@@ -20,7 +20,7 @@ import {
 import { dateForWeek, normalizeTeachingBreaks, parseWeekRanges, validatePayload } from "../js/timetable.js";
 import { offsetMinutes } from "../js/timezone.js";
 
-const source = JSON.parse(await readFile(new URL("../timetable.sample.json", import.meta.url), "utf8"));
+const source = JSON.parse(await readFile(new URL("fixtures/timetable.json", import.meta.url), "utf8"));
 
 function unfold(ical) {
   return ical.replace(/\r\n /g, "");

@@ -13,7 +13,7 @@ import { validatePayload } from "../js/timetable.js";
 
 const run = promisify(execFile);
 const script = fileURLToPath(new URL("../convert_to_ical.py", import.meta.url));
-const source = JSON.parse(await readFile(new URL("../timetable.sample.json", import.meta.url), "utf8"));
+const source = JSON.parse(await readFile(new URL("fixtures/timetable.json", import.meta.url), "utf8"));
 const hasPython = await run("python3", ["--version"]).then(() => true, () => false);
 
 async function convertWithPython(payload) {
@@ -102,4 +102,9 @@ test("Python converter refuses timezones it cannot describe", { skip: !hasPython
 test("Python converter explains a missing Week One", { skip: !hasPython && "python3 is not installed" }, async () => {
   const payload = { ...structuredClone(source), weekOneMonday: "" };
   await assert.rejects(convertWithPython(payload), /weekOneMonday is missing/);
+});
+
+test("the published sample is valid and converts identically in Python", { skip: !hasPython && "python3 is not installed" }, async () => {
+  const sample = JSON.parse(await readFile(new URL("../timetable.sample.json", import.meta.url), "utf8"));
+  assert.equal(await convertWithPython(sample), convertWithBrowserCode(sample));
 });
