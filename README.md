@@ -24,7 +24,7 @@ Everything happens in your own browser. Your timetable is never uploaded, and yo
 - **Shows your weeks before you download**, so you can check dates and rooms week by week.
 - **Warns you about problems** such as duplicate or clashing sessions.
 
-![The converter with sample data loaded: the download options on the left and week 1 of the sample timetable on the right, with one class opened to show its details](docs/images/converter.png)
+![The converter with sample data loaded: the download options on the left and week 2 of the sample timetable on the right, with one class opened to show its details](docs/images/converter.png)
 
 ## How to use it
 

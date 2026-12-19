@@ -6,14 +6,8 @@ const WEEKDAYS = ["MON", "TUE", "WED", "THU", "FRI"];
 const WEEKEND = ["SAT", "SUN"];
 const MIN_HOUR = 56;
 const MAX_HOUR = 96;
-const COLOURS = [
-  { bg: "#dde7fc", bg2: "#eef3fe", fg: "#1c3d93" },
-  { bg: "#d3efea", bg2: "#e9f7f5", fg: "#0a5048" },
-  { bg: "#ebe0f6", bg2: "#f5effb", fg: "#56297c" },
-  { bg: "#fbdfe6", bg2: "#fdeff3", fg: "#8a2140" },
-  { bg: "#fbecc8", bg2: "#fdf5e3", fg: "#6b4800" },
-  { bg: "#e1e8ef", bg2: "#eff3f7", fg: "#304a63" },
-];
+// Event colours are the .tint-0 to .tint-5 classes in styles.css (light and dark).
+const TINTS = 6;
 
 // Shown before any timetable is loaded: one made-up week, drawn in grey.
 const EXAMPLE = [
@@ -119,12 +113,7 @@ export function createWeekView(root, { onWeekChange } = {}) {
     if (interactive) element.type = "button";
     element.className = "event";
     if (item.online) element.classList.add("online");
-    const colour = item.colour;
-    if (colour) {
-      element.style.setProperty("--bg", colour.bg);
-      element.style.setProperty("--bg2", colour.bg2);
-      element.style.setProperty("--fg", colour.fg);
-    }
+    if (item.tint !== undefined) element.classList.add(`tint-${item.tint}`);
     element.style.setProperty("--i", index);
     if (item.clash) element.classList.add("clash");
     element.style.setProperty("top", `${((item.start - first * 60) / 60) * view.hour + 2}px`);
@@ -342,7 +331,7 @@ export function createWeekView(root, { onWeekChange } = {}) {
           time: `${event.start}–${event.end}`,
           place: shortPlace,
           online: isOnline(event),
-          colour: COLOURS[Math.max(0, modules.indexOf(event.moduleCode)) % COLOURS.length],
+          tint: Math.max(0, modules.indexOf(event.moduleCode)) % TINTS,
           detail: {
             title: [event.moduleCode, event.moduleTitle].filter(Boolean).join(" "),
             rows: [
