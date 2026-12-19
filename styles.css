@@ -13,12 +13,12 @@
 :root {
   color-scheme: light dark;
   /* Each colour is light-dark(light value, dark value). */
-  --ink: light-dark(#1b2540, #e6e9f1);
+  --ink: light-dark(#1b2540, #e6e8ec);
   --ink-hover: light-dark(#0f1830, #ffffff);
-  --paper: light-dark(#ffffff, #131a2c);
-  --rule: light-dark(#dde1e8, #2c3550);
-  --muted: light-dark(#687086, #9ba3b8);
-  --wash: light-dark(#f4f5f8, #1d253a);
+  --paper: light-dark(#ffffff, #1c1f26);
+  --rule: light-dark(#dde1e8, #353a45);
+  --muted: light-dark(#687086, #a2a7b2);
+  --wash: light-dark(#f4f5f8, #252932);
   --error: light-dark(#b3261e, #f4877d);
   --warn: light-dark(#b26a00, #eda43c);
   --warn-bg: light-dark(#fdf3dc, #33270f);
@@ -26,12 +26,12 @@
   --warn-line: light-dark(#f0d58f, #5e4719);
   --on-warn: light-dark(#ffffff, #241800);
   --shadow: light-dark(rgb(27 37 64 / .25), rgb(0 0 0 / .5));
-  --backdrop: light-dark(rgb(27 37 64 / .45), rgb(4 7 15 / .7));
-  --footer: light-dark(#1b2540, #0c1221);
-  --raised: light-dark(#ffffff, #1a2238);
-  --pop: light-dark(#1b2540, #2b3553);
-  --on-pop: light-dark(#ffffff, #eef0f5);
-  --footer-line: light-dark(#1b2540, #283049);
+  --backdrop: light-dark(rgb(27 37 64 / .45), rgb(8 10 14 / .65));
+  --footer: light-dark(#1b2540, #16181e);
+  --raised: light-dark(#ffffff, #23272f);
+  --pop: light-dark(#1b2540, #383d48);
+  --on-pop: light-dark(#ffffff, #eff1f4);
+  --footer-line: light-dark(#1b2540, #2b2f38);
   --side: 340px;
   --dialog: 520px;
   --gap: 64px;
@@ -293,8 +293,8 @@ button.event:hover { filter: brightness(.96); }
 .tint-2 { --bg: light-dark(#ebe0f6, #372851); --bg2: light-dark(#f5effb, #2d2143); --fg: light-dark(#56297c, #dfcbf7); }
 .tint-3 { --bg: light-dark(#fbdfe6, #4b2133); --bg2: light-dark(#fdeff3, #3e1b2a); --fg: light-dark(#8a2140, #f9c3d2); }
 .tint-4 { --bg: light-dark(#fbecc8, #433310); --bg2: light-dark(#fdf5e3, #382a0d); --fg: light-dark(#6b4800, #f5d892); }
-.tint-5 { --bg: light-dark(#e1e8ef, #283241); --bg2: light-dark(#eff3f7, #212a37); --fg: light-dark(#304a63, #cad5e3); }
-.week-grid.is-example .event { --bg: light-dark(#e7e9ee, #222a3c); --bg2: light-dark(#eef0f3, #1c2333); --fg: light-dark(#8a90a0, #7f879c); }
+.tint-5 { --bg: light-dark(#e1e8ef, #2f3540); --bg2: light-dark(#eff3f7, #282e38); --fg: light-dark(#304a63, #cfd6e0); }
+.week-grid.is-example .event { --bg: light-dark(#e7e9ee, #282c35); --bg2: light-dark(#eef0f3, #22262e); --fg: light-dark(#8a90a0, #8b909b); }
 
 @keyframes arrive { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
 .week-grid.is-arriving .event { animation: arrive 360ms cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 45ms); }
