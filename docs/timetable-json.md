@@ -48,6 +48,9 @@ Known dates are taken from the University’s [term dates](https://www.liverpool
 | 2026/27 | 1 | 28 September 2026 | None |
 | 2026/27 | 2 | 1 February 2027 | 3 weeks after week 7 (Easter, 22 March to 9 April 2027) |
 | 2027/28 | 1 | 27 September 2027 | None |
+| 2027/28 | 2 | 31 January 2028 | 3 weeks after week 9 (Easter, 3 to 21 April 2028) |
+| 2028/29 | 1 | 25 September 2028 | None |
+| 2028/29 | 2 | 29 January 2029 | 3 weeks after week 8 (Easter, 26 March to 13 April 2029) |
 
 ## How the extractor reads the page
 

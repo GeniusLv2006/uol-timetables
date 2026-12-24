@@ -5,6 +5,9 @@ export const KNOWN_WEEK_ONE_DATES = {
   "2026/27:1": "2026-09-28",
   "2026/27:2": "2027-02-01",
   "2027/28:1": "2027-09-27",
+  "2027/28:2": "2028-01-31",
+  "2028/29:1": "2028-09-25",
+  "2028/29:2": "2029-01-29",
 };
 
 // Semester 2 week numbers count teaching weeks only: the 2026/27 timetable runs
@@ -13,6 +16,8 @@ export const KNOWN_WEEK_ONE_DATES = {
 // skipped after a teaching week.
 export const KNOWN_TEACHING_BREAKS = {
   "2026/27:2": [{ afterWeek: 7, weeks: 3 }],
+  "2027/28:2": [{ afterWeek: 9, weeks: 3 }],
+  "2028/29:2": [{ afterWeek: 8, weeks: 3 }],
 };
 
 export const DAY_OFFSETS = {

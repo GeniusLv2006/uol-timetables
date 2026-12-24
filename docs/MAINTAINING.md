@@ -8,7 +8,7 @@ The website fills in the first teaching Monday, and any break that week numbers 
 
 1. Find the new dates on the University’s [term dates](https://www.liverpool.ac.uk/term-dates/) page.
 2. Add an entry to `KNOWN_WEEK_ONE_DATES` in `js/constants.js`, keyed by `academicYear:semester`, for example `"2028/29:1": "2028-09-25"`. The bookmarklet and the website both read this table.
-3. For Semester 2, also add the Easter break to `KNOWN_TEACHING_BREAKS`, for example `"2028/29:2": [{ afterWeek: 9, weeks: 3 }]`. The break does not fall after the same week every year, so check how many teaching weeks come before Easter. Add a Semester 2 Week One only together with its break; on its own it gives dates after Easter that are too early.
+3. For Semester 2, also add the Easter break to `KNOWN_TEACHING_BREAKS`, for example `"2028/29:2": [{ afterWeek: 8, weeks: 3 }]`. The break does not fall after the same week every year, so check how many teaching weeks come before Easter. Add a Semester 2 Week One only together with its break; on its own it gives dates after Easter that are too early.
 4. Where you can, check the entry against a real timetable for that semester: week ranges should split where the break falls, such as `S2 01-S2 07, S2 08-S2 12`.
 5. Add the dates to the table in [`docs/timetable-json.md`](timetable-json.md).
 6. Run `npm run check` and open a pull request.
