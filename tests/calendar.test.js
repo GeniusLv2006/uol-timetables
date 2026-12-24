@@ -394,6 +394,19 @@ test("Semester 2 week numbers skip the Easter break", () => {
   assert.equal(sessionCount(payload, preferences), 17);
 });
 
+test("known Semester 2 breaks match the published term dates", () => {
+  // [academic year, last week before Easter, its Monday, first Monday after Easter, week 12 Monday]
+  for (const [academicYear, lastWeek, before, after, final] of [
+    ["2026/27", 7, "2027-03-15", "2027-04-12", "2027-05-10"],
+    ["2027/28", 9, "2028-03-27", "2028-04-24", "2028-05-08"],
+    ["2028/29", 8, "2029-03-19", "2029-04-16", "2029-05-07"],
+  ]) {
+    const payload = validatePayload(semesterTwoPayload({ academicYear }));
+    const monday = (week) => dateForWeek(payload.weekOneMonday, week, "MON", payload.teachingBreaks).toISOString().slice(0, 10);
+    assert.deepEqual([monday(lastWeek), monday(lastWeek + 1), monday(12)], [before, after, final], academicYear);
+  }
+});
+
 test("teaching breaks in the JSON replace the known ones and are validated", () => {
   const none = validatePayload(semesterTwoPayload({ teachingBreaks: [] }));
   assert.deepEqual(none.teachingBreaks, []);
