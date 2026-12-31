@@ -333,6 +333,8 @@ button.event:hover { filter: brightness(.96); }
 .how li { counter-increment: how; }
 .how li::before { content: counter(how); display: block; margin-bottom: 12px; color: var(--muted); font-size: 40px; font-weight: 250; line-height: 1; }
 .how strong { color: var(--ink); font-weight: 600; }
+.keys { white-space: nowrap; }
+kbd { display: inline-block; min-width: 22px; padding: 0 6px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 5px; color: var(--ink); background: var(--wash); font: 500 13px/20px var(--font); text-align: center; }
 
 .import { margin-top: 48px; }
 .apps { display: grid; grid-template-columns: 150px minmax(0, 1fr); font-size: 16px; line-height: 1.5; }

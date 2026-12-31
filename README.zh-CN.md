@@ -40,8 +40,8 @@
 
 ### 2. 复制课表
 
-1. 登录 [My Timetable](https://timetables.liverpool.ac.uk/)。
-2. 单击左下角菜单中的 **View Semester 1** 或 **View Semester 2**。
+1. 打开 My Timetable 的[第一学期](https://timetables.liverpool.ac.uk/mytimetable/semester?semester=1)或[第二学期](https://timetables.liverpool.ac.uk/mytimetable/semester?semester=2)页面并登录。
+2. 确认页面显示的是整个学期的课表。如果只显示一周，请单击左下角菜单中的 **View Semester 1** 或 **View Semester 2**。
 3. 单击书签栏中的 **Copy UoL Timetable**，页面将提示课表已复制。
 
 若浏览器不允许访问剪贴板，课表将改为以 `.json` 文件形式下载。
