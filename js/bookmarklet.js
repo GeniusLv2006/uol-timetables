@@ -97,14 +97,14 @@ export async function extractTimetable(knownStarts = {}, knownBreaks = {}) {
         color: "#ffffff", background: "#1b2540",
         boxShadow: "0 12px 32px rgba(27,37,64,.25)",
         font: "400 15px/1.5 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', sans-serif",
-        textAlign: "left",
+        textAlign: "left", whiteSpace: "pre-line",
       });
       document.body.appendChild(notice);
       setTimeout(() => notice.remove(), 5000);
     };
     try {
       await navigator.clipboard.writeText(json);
-      notify(`${events.length} timetable patterns copied. Paste them into UoL Timetable Converter.`);
+      notify("Timetable copied.\nPaste it into UoL Timetable Converter.");
     } catch {
       const blob = new Blob([json], { type: "application/json;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -115,7 +115,7 @@ export async function extractTimetable(knownStarts = {}, knownBreaks = {}) {
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      notify("Clipboard access was blocked, so the JSON was downloaded instead.");
+      notify("Your browser blocked the clipboard.\nThe timetable was saved as a .json file instead.");
     }
   } catch (error) {
     alert(`Timetable extraction failed: ${error.message}`);
