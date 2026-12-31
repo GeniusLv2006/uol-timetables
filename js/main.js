@@ -267,26 +267,26 @@ elements.jsonInput.addEventListener("input", () => {
 });
 elements.fileInput.addEventListener("change", () => loadFile(elements.fileInput.files[0]));
 
-let dragDepth = 0;
+// Browsers don't always send dragleave when a drag passes over the page into
+// another window. dragover repeats for as long as the file is over the page
+// (at most about 550 ms apart), so the overlay goes once those events stop.
+let dropTimer;
+const hideDropOverlay = () => {
+  clearTimeout(dropTimer);
+  document.body.classList.remove("is-dropping");
+};
 const carriesFiles = (event) => [...(event.dataTransfer?.types || [])].includes("Files");
-document.addEventListener("dragenter", (event) => {
-  if (!carriesFiles(event)) return;
-  dragDepth += 1;
-  document.body.classList.add("is-dropping");
-});
-document.addEventListener("dragleave", (event) => {
-  if (!carriesFiles(event)) return;
-  dragDepth = Math.max(0, dragDepth - 1);
-  if (!dragDepth) document.body.classList.remove("is-dropping");
-});
 document.addEventListener("dragover", (event) => {
-  if (carriesFiles(event)) event.preventDefault();
+  if (!carriesFiles(event)) return;
+  event.preventDefault();
+  document.body.classList.add("is-dropping");
+  clearTimeout(dropTimer);
+  dropTimer = setTimeout(hideDropOverlay, 700);
 });
 document.addEventListener("drop", (event) => {
   if (!carriesFiles(event)) return;
   event.preventDefault();
-  dragDepth = 0;
-  document.body.classList.remove("is-dropping");
+  hideDropOverlay();
   loadFile(event.dataTransfer.files[0]);
 });
 
