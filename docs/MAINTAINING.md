@@ -34,6 +34,16 @@ After each deploy, confirm the Workers Builds check passed and that the producti
 2. Use **Squash and merge**, with a Conventional Commit title ending in the pull request number, for example `fix(calendar): keep reminders on split exports (#21)`.
 3. Check that CI on `main` and the Workers Builds deploy both pass.
 
+## Releases
+
+Releases use calendar versioning: `vYYYY.MM.DD`, the date of publication, for example `v2026.12.31`. For another release on the same day, add a counter: `v2026.12.31.1`. The first release, `v1.0.0`, keeps its original name.
+
+1. Check that CI and the Workers Builds deploy have passed for the commit on `main` that you are releasing.
+2. Create the tag and the GitHub release on that commit. Publishing a release does not deploy the site.
+3. The version does not show whether a release is compatible with the previous one, so list incompatible changes, and anything users need to do, in the release notes. Say so clearly when users need to save the bookmark again.
+
+`schemaVersion` in the timetable JSON is separate. Change it only when the format changes incompatibly.
+
 ## Dependency updates
 
 Dependabot opens monthly pull requests for GitHub Actions and npm. The only npm dependency is Wrangler, a development tool, so the website itself has no runtime dependencies. Merge these updates when CI passes.
