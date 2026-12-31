@@ -38,8 +38,8 @@ If your bookmarks bar is hidden, show it first (`Ctrl+Shift+B` on Windows and Li
 
 ### 2. Copy your timetable
 
-1. Sign in to [My Timetable](https://timetables.liverpool.ac.uk/).
-2. Click **View Semester 1** or **View Semester 2** in the lower-left menu.
+1. Open [Semester 1](https://timetables.liverpool.ac.uk/mytimetable/semester?semester=1) or [Semester 2](https://timetables.liverpool.ac.uk/mytimetable/semester?semester=2) in My Timetable and sign in.
+2. Check that the page shows the whole semester. If it shows a single week, click **View Semester 1** or **View Semester 2** in the lower-left menu.
 3. Click the **Copy UoL Timetable** bookmark. A message confirms that your timetable was copied.
 
 If your browser blocks clipboard access, the timetable is downloaded as a `.json` file instead.
