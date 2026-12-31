@@ -54,4 +54,4 @@ Known dates are taken from the University’s [term dates](https://www.liverpool
 
 ## How the extractor reads the page
 
-My Timetable is rendered on the server and does not expose a JSON feed, so `js/bookmarklet.js` reads the timetable grid itself. Times are encoded by position: the grid begins at 08:00, each column is 30 minutes, and a session cell’s `colspan` is its duration. The bookmarklet turns that layout into the fields above.
+My Timetable is rendered on the server and does not expose a JSON feed, so `js/bookmarklet.js` reads the timetable grid itself. Times are encoded by position: the grid begins at 08:00, each column is 30 minutes, and a session cell’s `colspan` is its duration. When sessions overlap, a day takes up several rows and its day cell spans them with `rowspan`, so the later rows have no day cell of their own; the extractor tracks those spans to keep every column aligned. The bookmarklet turns that layout into the fields above.
