@@ -11,16 +11,32 @@ export async function extractTimetable(knownStarts = {}, knownBreaks = {}) {
     const hhmm = (minutes) => `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
     const semester = Number(new URL(location.href).searchParams.get("semester") || 1);
     let previousDay = "";
+    /* Rows still covered by a rowspan, per column. Overlapping sessions put a day on
+       several rows, and only the first of those rows contains the day cell. */
+    const coveredRows = [];
     const events = Array.from(table.querySelectorAll("tr")).slice(1).flatMap((row) => {
-      const cells = Array.from(row.cells);
-      const detectedDay = (cells[0]?.innerText || "").trim().toUpperCase();
+      const placed = [];
+      let column = 0;
+      const skipCovered = () => {
+        while (coveredRows[column] > 0) coveredRows[column++] -= 1;
+      };
+      for (const cell of row.cells) {
+        skipCovered();
+        const span = cell.colSpan || 1;
+        placed.push({ cell, span, logicalColumn: column });
+        for (let end = column + span; column < end; column += 1) coveredRows[column] = (cell.rowSpan || 1) - 1;
+      }
+      while (column < coveredRows.length) {
+        if (coveredRows[column] > 0) coveredRows[column] -= 1;
+        column += 1;
+      }
+      const dayCell = placed.find(({ logicalColumn }) => logicalColumn === 0)?.cell;
+      const detectedDay = (dayCell?.innerText || "").trim().toUpperCase();
       if (detectedDay) previousDay = detectedDay;
       const day = previousDay;
-      let logicalColumn = 1;
       const rowEvents = [];
-      for (const cell of cells.slice(1)) {
-        const span = cell.colSpan || 1;
-        if (cell.classList.contains("sm-event")) {
+      for (const { cell, span, logicalColumn } of placed) {
+        if (logicalColumn > 0 && cell.classList.contains("sm-event")) {
           const paragraphs = Array.from(cell.querySelectorAll(":scope > p"));
           const description = (paragraphs[0]?.innerText || "").trim();
           const activity = (paragraphs[1]?.innerText || "").trim();
@@ -45,7 +61,6 @@ export async function extractTimetable(knownStarts = {}, knownBreaks = {}) {
             moduleUrl: cell.querySelector("a")?.href || null,
           });
         }
-        logicalColumn += span;
       }
       return rowEvents;
     });
@@ -67,18 +82,22 @@ export async function extractTimetable(knownStarts = {}, knownBreaks = {}) {
       events,
     };
     const json = JSON.stringify(payload, null, 2);
-    const notify = (message, fallback = false) => {
+    /* Matches the .toast in styles.css, which is not available on this page. */
+    const notify = (message) => {
       document.querySelector("#uol-timetable-converter-notice")?.remove();
       const notice = document.createElement("div");
       notice.id = "uol-timetable-converter-notice";
+      notice.setAttribute("role", "status");
       notice.textContent = message;
       Object.assign(notice.style, {
-        position: "fixed", top: "22px", right: "22px", zIndex: "2147483647",
-        maxWidth: "360px", padding: "16px 19px",
-        borderLeft: `5px solid ${fallback ? "#d65342" : "#f1b83a"}`,
-        color: "#fcf9f1", background: "#1d2230",
-        boxShadow: "0 18px 45px rgba(0,0,0,.3)",
-        font: "600 14px/1.45 sans-serif",
+        position: "fixed", left: "50%", bottom: "24px", zIndex: "2147483647",
+        transform: "translateX(-50%)", boxSizing: "border-box",
+        width: "max-content", maxWidth: "min(420px, calc(100vw - 32px))",
+        padding: "10px 16px", borderRadius: "10px",
+        color: "#ffffff", background: "#1b2540",
+        boxShadow: "0 12px 32px rgba(27,37,64,.25)",
+        font: "400 15px/1.5 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', sans-serif",
+        textAlign: "left",
       });
       document.body.appendChild(notice);
       setTimeout(() => notice.remove(), 5000);
@@ -96,7 +115,7 @@ export async function extractTimetable(knownStarts = {}, knownBreaks = {}) {
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      notify("Clipboard access was blocked, so the JSON was downloaded instead.", true);
+      notify("Clipboard access was blocked, so the JSON was downloaded instead.");
     }
   } catch (error) {
     alert(`Timetable extraction failed: ${error.message}`);
