@@ -36,7 +36,7 @@ After each deploy, confirm the Workers Builds check passed and that the producti
 
 ## Releases
 
-Releases use calendar versioning: `vYYYY.MM.DD`, the date of publication, for example `v2026.12.31`. For another release on the same day, add a counter: `v2026.12.31.1`. The first release, `v1.0.0`, keeps its original name.
+Releases use calendar versioning: `vYYYY.M.MICRO`. `YYYY.M` is the year and month of publication, without a leading zero on the month. `MICRO` counts the releases in that month, starting at `0`. For example, the first two releases in January 2027 would be `v2027.1.0` and `v2027.1.1`. The first release, `v1.0.0`, keeps its original name.
 
 1. Check that CI and the Workers Builds deploy have passed for the commit on `main` that you are releasing.
 2. Create the tag and the GitHub release on that commit. Publishing a release does not deploy the site.
